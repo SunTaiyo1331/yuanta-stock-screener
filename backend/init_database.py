@@ -72,7 +72,7 @@ def cleanup_non_ordinary_stocks():
     cursor.execute("SELECT DISTINCT symbol FROM daily_quotes")
     bad_symbols = [
         row[0] for row in cursor.fetchall()
-        if not ORDINARY_STOCK_RE.match(row[0].replace('.TW', '').replace('.TWO', ''))
+        if not ORDINARY_STOCK_RE.match(row[0].split('.')[0])
     ]
     deleted = 0
     if bad_symbols:

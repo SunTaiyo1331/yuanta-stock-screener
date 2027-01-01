@@ -217,7 +217,7 @@ def check_monthly_macd_shrink(symbol, yf_df=None):
 def check_institutional_buy_2_days(symbol):
     """檢查近兩日外資或投信是否有連續買超（修正空資料誤判為 True 的假陽性 Bug）。"""
     try:
-        clean_symbol = symbol.replace('.TW', '').replace('.TWO', '')
+        clean_symbol = symbol.split('.')[0]
         start_date = (now_tw() - timedelta(days=12)).strftime('%Y-%m-%d')
         df = _finmind_get('TaiwanStockInstitutionalInvestorsBuySell', clean_symbol, start_date)
         if df.empty or 'date' not in df.columns:
@@ -323,7 +323,7 @@ def format_stock_output(stock_info, yf_raw_cache=None):
     vol_lots = int(last_day['volume'] / 1000) if pd.notna(last_day['volume']) else 0
 
     return {
-        "symbol": stock_info['symbol'].replace('.TW', '').replace('.TWO', ''),
+        "symbol": stock_info['symbol'].split('.')[0],
         "name": stock_info['name'],
         "price": price,
         "change": change,
@@ -400,7 +400,7 @@ def run_screener():
     for symbol, df in symbol_groups:
         if len(df) < 35:
             continue
-        clean_symbol = symbol.replace('.TW', '').replace('.TWO', '')
+        clean_symbol = symbol.split('.')[0]
         # 只保留台股普通股 (1000-9999)，排除 00xx ETF 與權證
         if not ORDINARY_STOCK_RE.match(clean_symbol):
             continue
