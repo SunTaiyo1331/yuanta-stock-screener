@@ -1014,16 +1014,20 @@ function renderETFTable(strategy, etfs, theadId, tbodyId) {
     };
     const note = (n) => n ? `<span class="block text-[10px] text-amber-400/90 font-sans font-normal leading-tight mt-0.5">${escapeHtml(n)}</span>` : '';
 
+    const sampleDate = (etfs.find(e => e && e.date) || {}).date || '';
+    const currYear = sampleDate ? Number(sampleDate.substring(0, 4)) : new Date().getFullYear();
+    const lastYear = currYear - 1;
+
     const th = (label, tip, align = 'text-right', extra = '') =>
         `<th class="py-3 px-4 ${align} ${extra}" title="${escapeHtml(tip)}">${escapeHtml(label)}</th>`;
     thead.innerHTML = '<tr>' +
         th('商品', '商品名稱 / 代號 / 配息頻率', 'text-left', 'w-[22%]') +
         th('股價 (當日漲跌)', '最新價格與當日漲跌幅', 'text-right', 'w-[17%]') +
-        th('今年漲跌', '今年迄今單純股價累計漲幅（不含息，已還原股票分割）', 'text-right', 'w-[12%]') +
-        th('今年累計殖利率', '今年度已除息各次之累計殖利率（配息 ÷ 除息前一日收盤價加總）', 'text-right', 'w-[12%] text-sky-400') +
-        th('去年漲跌', '去年全年單純股價累計漲幅（不含息，下方為去年最後交易日收盤價）', 'text-right', 'w-[12%]') +
-        th('去年殖利率', '去年全年度各次除息之累計殖利率（配息 ÷ 除息前一日收盤價加總）', 'text-right', 'w-[11%] text-accent-cyan') +
-        th('去年100萬', '去年初投入台幣 100 萬元持有至年底之總損益（含股價漲跌 + 實領現金股息 + 股票分割）', 'text-right', 'w-[14%] text-amber-300') +
+        th(`${currYear} 漲跌`, `${currYear} 年迄今單純股價累計漲幅（不含息，已還原股票分割）`, 'text-right', 'w-[12%]') +
+        th(`${currYear} 累計殖利率`, `${currYear} 年度已除息各次之累計殖利率（配息 ÷ 除息前一日收盤價加總）`, 'text-right', 'w-[12%] text-sky-400') +
+        th(`${lastYear} 漲跌`, `${lastYear} 年全年單純股價累計漲幅（不含息，下方為 ${lastYear} 最後交易日收盤價）`, 'text-right', 'w-[12%]') +
+        th(`${lastYear} 殖利率`, `${lastYear} 年全年度各次除息之累計殖利率（配息 ÷ 除息前一日收盤價加總）`, 'text-right', 'w-[11%] text-accent-cyan') +
+        th(`${lastYear} 投100萬`, `${lastYear} 年初投入台幣 100 萬元持有至年底之總損益（含股價漲跌 + 實領現金股息 + 股票分割）`, 'text-right', 'w-[14%] text-amber-300') +
         '</tr>';
 
     let rows = '';

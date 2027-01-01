@@ -146,14 +146,19 @@ def get_stock_industry_map():
         except ValueError:
             pass
 
-    # 從 FinMind 更新
+    # 從 FinMind 更新（合併同一 stock_id 的所有非空產業標籤，避免多筆紀錄覆蓋遺失）
     df = _finmind_get('TaiwanStockInfo')
     if not df.empty and 'stock_id' in df.columns:
-        industry_map = {
-            str(r['stock_id']): str(r.get('industry_category') or '')
-            for _, r in df.iterrows()
-            if r.get('stock_id')
-        }
+        merged = {}
+        for _, r in df.iterrows():
+            sid = str(r.get('stock_id') or '').strip()
+            cat = str(r.get('industry_category') or '').strip()
+            if not sid:
+                continue
+            merged.setdefault(sid, set())
+            if cat:
+                merged[sid].add(cat)
+        industry_map = {sid: '/'.join(sorted(cats)) for sid, cats in merged.items()}
         now_str = today.strftime('%Y-%m-%d %H:%M:%S')
         cursor.executemany(
             '''
@@ -901,12 +906,15 @@ def _fetch_sox_constituent_volumes():
     ]
     vol_map = {}
     try:
-        df_sox = yf.download(sox_tickers, period='6mo', progress=False, threads=True)
+        # 限制 threads=4 避免 30 檔同時連線觸發 curl_cffi 逾時漏算與錯誤訊息
+        df_sox = yf.download(sox_tickers, period='6mo', progress=False, threads=4)
         if not df_sox.empty and 'Volume' in df_sox:
-            vol_series = df_sox['Volume'].sum(axis=1)
-            for d, val in vol_series.items():
-                if pd.notna(val) and val > 0:
-                    vol_map[d.strftime('%Y-%m-%d')] = int(val)
+            ok_cnt = int(df_sox['Volume'].dropna(how='all', axis=1).shape[1])
+            if ok_cnt >= 25:
+                vol_series = df_sox['Volume'].sum(axis=1)
+                for d, val in vol_series.items():
+                    if pd.notna(val) and val > 0:
+                        vol_map[d.strftime('%Y-%m-%d')] = int(val)
     except Exception as e:
         print(f"Warning: SOX constituent volume fetch error: {e}")
 
