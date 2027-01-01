@@ -4,6 +4,7 @@ import math
 import os
 import sqlite3
 import sys
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -182,15 +183,28 @@ def get_stock_industry_map():
     return fallback_map
 
 
-def _download_yf(symbol, period="2y", auto_adjust=True):
-    """統一的 yfinance 下載入口（使用 Ticker.history 避免多執行緒共用狀態污染）。"""
-    try:
-        df = yf.Ticker(symbol).history(period=period, auto_adjust=auto_adjust)
-        if not df.empty and df.index.tz is not None:
-            df.index = df.index.tz_localize(None)
-        return df
-    except Exception:
-        return pd.DataFrame()
+_YF_LOCK = threading.Lock()
+
+
+def _download_yf(symbol, period="2y", auto_adjust=True, retries=2):
+    """
+    統一的 yfinance 下載入口。
+    yfinance 1.x 內部共用單一 curl_cffi Session，多執行緒同時呼叫 Ticker.history()
+    容易觸發連線碰撞而誤報 possibly delisted；透過 Lock 序列化並加上重試確保穩定。
+    """
+    for attempt in range(retries + 1):
+        try:
+            with _YF_LOCK:
+                df = yf.Ticker(symbol).history(period=period, auto_adjust=auto_adjust)
+            if not df.empty:
+                if df.index.tz is not None:
+                    df.index = df.index.tz_localize(None)
+                return df
+        except Exception:
+            pass
+        if attempt < retries:
+            time.sleep(0.6 * (attempt + 1))
+    return pd.DataFrame()
 
 
 # ---------------------------------------------------------------------------
@@ -906,8 +920,9 @@ def _fetch_sox_constituent_volumes():
     ]
     vol_map = {}
     try:
-        # 限制 threads=4 避免 30 檔同時連線觸發 curl_cffi 逾時漏算與錯誤訊息
-        df_sox = yf.download(sox_tickers, period='6mo', progress=False, threads=4)
+        # 透過 _YF_LOCK 與 threads=2 避免 curl_cffi 多連線碰撞逾時
+        with _YF_LOCK:
+            df_sox = yf.download(sox_tickers, period='6mo', progress=False, threads=2)
         if not df_sox.empty and 'Volume' in df_sox:
             ok_cnt = int(df_sox['Volume'].dropna(how='all', axis=1).shape[1])
             if ok_cnt >= 25:
