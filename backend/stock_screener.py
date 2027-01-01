@@ -188,9 +188,9 @@ _YF_LOCK = threading.Lock()
 
 def _download_yf(symbol, period="2y", auto_adjust=True, retries=2):
     """
-    統一的 yfinance 下載入口。
-    yfinance 1.x 內部共用單一 curl_cffi Session，多執行緒同時呼叫 Ticker.history()
-    容易觸發連線碰撞而誤報 possibly delisted；透過 Lock 序列化並加上重試確保穩定。
+    統一的長天期日線下載入口。
+    1. 優先透過 _YF_LOCK 序列化呼叫 yfinance (避免 curl_cffi 多執行緒共用 Session 碰撞)。
+    2. 若台股 (.TW / .TWO) 在 Yahoo 偶發逾時無資料，自動以 FinMind TaiwanStockPrice 備援，確保零漏選。
     """
     for attempt in range(retries + 1):
         try:
@@ -204,6 +204,29 @@ def _download_yf(symbol, period="2y", auto_adjust=True, retries=2):
             pass
         if attempt < retries:
             time.sleep(0.6 * (attempt + 1))
+
+    # 台股備援：Yahoo 偶發失敗時改從 FinMind 取得歷史日線
+    if symbol.endswith('.TW') or symbol.endswith('.TWO'):
+        clean_sym = symbol.split('.')[0]
+        years_map = {'6mo': 1, '1y': 1, '2y': 2, '3y': 3, '5y': 5, '10y': 10}
+        years = years_map.get(period, 3)
+        start_str = f"{now_tw().year - years - 1}-01-01"
+        px = _finmind_get('TaiwanStockPrice', clean_sym, start_str)
+        if not px.empty and 'close' in px.columns:
+            px = px[pd.to_numeric(px['close'], errors='coerce') > 0]
+            if not px.empty:
+                df_fm = pd.DataFrame(
+                    {
+                        'Open': px['open'].astype(float).values,
+                        'High': px['max'].astype(float).values,
+                        'Low': px['min'].astype(float).values,
+                        'Close': px['close'].astype(float).values,
+                        'Volume': px['Trading_Volume'].astype(float).values,
+                    },
+                    index=pd.to_datetime(px['date']),
+                ).sort_index()
+                return df_fm[~df_fm.index.duplicated(keep='last')]
+
     return pd.DataFrame()
 
 
