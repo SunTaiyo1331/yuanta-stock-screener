@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>智慧選股站</title>
+    <title>智慧選股站 v4</title>
     <!-- ECharts -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Tailwind CSS -->
@@ -14,21 +14,21 @@
             theme: {
                 extend: {
                     colors: {
-                        'brand-bg': '#202020',          // Windows 11 深色主畫布
-                        'section-dark': '#1e1e1e',      // 區塊深色背景
-                        'card-bg': '#272a30',           // 現代 Fluent 卡片基底
-                        'card-surface': '#2d3139',      // 次級卡片表面
-                        'card-border': 'rgba(255, 255, 255, 0.08)', // 微透高光邊界
+                        'brand-bg': '#202020',
+                        'section-dark': '#1e1e1e',
+                        'card-bg': '#272a30',
+                        'card-surface': '#2d3139',
+                        'card-border': 'rgba(255, 255, 255, 0.08)',
                         'hairline': 'rgba(255, 255, 255, 0.06)',
-                        'ink': '#f3f3f3',               // 主文字
-                        'ink-soft': '#b0b0b0',          // 次要資訊文字
-                        'ink-faint': '#767676',         // 輔助/備註文字
-                        'accent-primary': '#0078d4',    // Windows 11 系統代表藍色
+                        'ink': '#f3f3f3',
+                        'ink-soft': '#b0b0b0',
+                        'ink-faint': '#767676',
+                        'accent-primary': '#0078d4',
                         'accent-hover': '#1084d8',
                         'accent-press': '#006cbe',
-                        'accent-cyan': '#60cdff',       // 亮青高光
-                        'success': '#34d399',           // 台股綠 (跌)
-                        'danger': '#f87171'             // 台股紅 (漲)
+                        'accent-cyan': '#60cdff',
+                        'success': '#34d399',
+                        'danger': '#f87171'
                     },
                     animation: {
                         'fade-in': 'fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards'
@@ -54,37 +54,37 @@
     </script>
     <!-- 中文字體 -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=8">
+    <link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body class="bg-brand-bg text-ink min-h-screen antialiased overflow-x-hidden selection:bg-accent-primary selection:text-white">
 
     <!-- Windows 11 Acrylic 導覽列 -->
     <header class="sticky top-0 z-50 bg-[#202020]/90 backdrop-blur-xl border-b border-card-border">
-        <div class="max-w-6xl mx-auto px-5 flex items-center justify-between h-13 gap-4 py-2">
+        <div class="max-w-6xl mx-auto px-5 flex items-center justify-between min-h-[52px] gap-4 py-2">
             <!-- Logo 與系統標題 -->
-            <a href="#" class="shrink-0 flex items-center gap-2.5 text-ink hover:text-white transition-colors">
+            <a href="#market" onclick="switchTab('market'); return false;" class="shrink-0 flex items-center gap-2.5 text-ink hover:text-white transition-colors">
                 <div class="w-6 h-6 rounded-md bg-accent-primary flex items-center justify-center text-white shadow-win-active">
                     <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
                 </div>
                 <span class="text-[14px] font-semibold tracking-tight">智慧選股站</span>
             </a>
 
-            <!-- Tab 頁籤列 (免密碼，所有專區皆可直接點選切換) -->
+            <!-- Tab 頁籤列 -->
             <nav class="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1">
                 <button onclick="switchTab('market')" id="tab-market" class="tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap bg-accent-primary text-white shadow-win-active transition-all">
                     大盤指數
                 </button>
                 <button onclick="switchTab('etf')" id="tab-etf" class="tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-ink-soft hover:text-ink hover:bg-white/5 whitespace-nowrap transition-all">
-                    ETF 區
+                    ETF 區 <span id="badge-etf" class="tab-count hidden ml-1 px-1.5 py-0.2 rounded bg-white/10 text-[10px] font-mono"></span>
                 </button>
                 <button onclick="switchTab('tea')" id="tab-tea" class="tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-ink-soft hover:text-ink hover:bg-white/5 whitespace-nowrap transition-all">
-                    觀察區法人篇
+                    觀察區法人篇 <span id="badge-tea" class="tab-count hidden ml-1 px-1.5 py-0.2 rounded bg-white/10 text-[10px] font-mono"></span>
                 </button>
                 <button onclick="switchTab('moon')" id="tab-moon" class="tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-ink-soft hover:text-ink hover:bg-white/5 whitespace-nowrap transition-all">
-                    觀察區低檔科技股
+                    觀察區低檔科技股 <span id="badge-moon" class="tab-count hidden ml-1 px-1.5 py-0.2 rounded bg-white/10 text-[10px] font-mono"></span>
                 </button>
                 <button onclick="switchTab('fifty')" id="tab-fifty" class="tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-ink-soft hover:text-ink hover:bg-white/5 whitespace-nowrap transition-all">
-                    觀察區元大50
+                    觀察區元大50 <span id="badge-fifty" class="tab-count hidden ml-1 px-1.5 py-0.2 rounded bg-white/10 text-[10px] font-mono"></span>
                 </button>
             </nav>
 
@@ -99,7 +99,7 @@
     <main class="max-w-6xl mx-auto px-5 pb-24">
 
         <!-- Hero 標語區 -->
-        <section class="text-center pt-12 pb-8 px-4">
+        <section class="text-center pt-10 pb-7 px-4">
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-ink">
                 智慧選股觀測站
             </h1>
@@ -107,7 +107,7 @@
                 每日行情自動運算，專業多維篩選與真實殖利率數據分析
             </p>
             <p id="local-data-note" class="hidden mt-3 text-[12px] text-amber-400 font-mono">
-                ⚠️ 目前顯示本機本地端 data.json 資料庫內容
+                ⚠️ 目前顯示本機本地端資料庫內容
             </p>
         </section>
 
@@ -118,7 +118,6 @@
 
         <!-- TAB 1: 大盤與指數視圖 (Market View) -->
         <div id="view-market" class="space-y-8 hidden animate-fade-in">
-            <!-- 大盤頁籤專屬更新時間狀態列 -->
             <div class="flex items-center justify-between border-b border-card-border pb-4 flex-wrap gap-3">
                 <div>
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">全球與台股大盤指數</h2>
@@ -128,9 +127,7 @@
             </div>
 
             <!-- 全球指數速覽 -->
-            <div id="indices-ticker" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                <!-- 指數卡片由 JS 動態生成 -->
-            </div>
+            <div id="indices-ticker" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></div>
 
             <!-- 台股加權指數大圖 -->
             <section class="rounded-xl bg-card-bg border border-card-border p-4 sm:p-6 shadow-win-card">
@@ -146,16 +143,14 @@
                     </div>
                 </div>
                 <div class="rounded-lg bg-[#1a1c22] border border-white/5 p-2">
-                    <div id="taiex-chart" class="w-full h-[360px] sm:h-[420px]"></div>
+                    <div id="taiex-chart" class="chart-box w-full h-[360px] sm:h-[420px]"></div>
                 </div>
             </section>
 
             <!-- 美股重要指數 -->
             <section>
                 <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-ink mb-4">美股主要指數</h2>
-                <div id="us-indices-charts" class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <!-- 美股指數圖表將由 JS 動態生成 -->
-                </div>
+                <div id="us-indices-charts" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
             </section>
         </div>
 
@@ -166,22 +161,45 @@
                     <h2 id="screener-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
                         策略結果
                     </h2>
-                    <p class="mt-1 text-sm text-ink-soft">
+                    <p id="screener-subtitle" class="mt-1 text-sm text-ink-soft">
                         即時篩選指標與市場回測統計
                     </p>
                 </div>
                 <div id="screener-update-badge"></div>
             </div>
 
-            <!-- 股票列表 Grid -->
-            <div id="stock-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 hidden">
-                <!-- 卡片由 JS 動態生成 -->
+            <!-- 搜尋與排序工具列（個股策略專用） -->
+            <div id="stock-controls" class="hidden flex flex-wrap items-center justify-between gap-3 bg-card-bg border border-card-border rounded-xl px-4 py-3">
+                <div class="flex items-center gap-2.5 flex-wrap flex-1 min-w-[220px]">
+                    <input
+                        id="stock-search-input"
+                        type="search"
+                        placeholder="搜尋代號或名稱（例如 2317 或 鴻海）..."
+                        class="w-full sm:w-72 px-3 py-1.5 rounded-lg bg-[#1a1c22] border border-white/10 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-accent-primary transition-colors"
+                    />
+                    <span id="stock-count-label" class="text-xs font-mono text-ink-soft"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="stock-sort-select" class="text-xs text-ink-soft">排序：</label>
+                    <select
+                        id="stock-sort-select"
+                        class="px-2.5 py-1.5 rounded-lg bg-[#1a1c22] border border-white/10 text-xs text-ink focus:outline-none focus:border-accent-primary"
+                    >
+                        <option value="symbol_asc">代號（由小到大）</option>
+                        <option value="change_desc">漲跌幅（高 → 低）</option>
+                        <option value="change_asc">漲跌幅（低 → 高）</option>
+                        <option value="volume_desc">成交量（高 → 低）</option>
+                    </select>
+                </div>
             </div>
+
+            <!-- 股票列表 Grid -->
+            <div id="stock-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 hidden"></div>
 
             <!-- Empty State -->
             <div id="empty-state" class="empty-state hidden text-center py-20 rounded-xl bg-card-bg border border-card-border">
-                <p class="text-xl font-bold text-ink">今日無符合條件的標的</p>
-                <p class="mt-2 text-sm text-ink-soft">目前沒有股票同時滿足此策略的進階條件，建議每日收盤後持續追蹤。</p>
+                <p id="empty-state-title" class="text-xl font-bold text-ink">今日無符合條件的標的</p>
+                <p id="empty-state-desc" class="mt-2 text-sm text-ink-soft">目前沒有股票同時滿足此策略的進階條件，建議每日收盤後持續追蹤。</p>
             </div>
 
             <!-- Table Container (For ETFs) -->
@@ -193,8 +211,8 @@
                         <span>ETF 指標說明</span>
                     </div>
                     <ul class="list-disc list-inside space-y-0.5 text-ink-soft pl-1">
-                        <li><b class="text-ink">今年漲跌 / 去年漲跌</b>：不含息之單純股價累計漲跌幅（已還原股票分割；去年漲跌下方為去年 12/31 收盤價）。</li>
-                        <li><b class="text-ink">今年累計殖利率 / 去年殖利率</b>：當年度各次除息之累計殖利率（各次配息 ÷ 除息前一日收盤價加總）。</li>
+                        <li><b class="text-ink">今年漲跌 / 去年漲跌</b>：不含息之單純股價累計漲跌幅（已還原股票分割；去年漲跌下方為去年年底收盤價，若今年曾分割另附還原價對照）。</li>
+                        <li><b class="text-ink">今年累計殖利率 / 去年殖利率</b>：當年度各次除息之累計殖利率（各次配息 ÷ 除息前一日收盤價加總，滑鼠移上可看配息次數與最近配息明細）。</li>
                         <li><b class="text-ink">去年100萬</b>：去年初投入台幣 100 萬元持有至年底之總損益（含股價漲跌 + 實領現金股息 + 股票分割，滑鼠移上去可看價差與領息明細）。</li>
                     </ul>
                 </div>
@@ -202,7 +220,7 @@
                 <!-- 高股息 ETF 表格 -->
                 <section>
                     <div class="flex items-center justify-between mb-3">
-                        <h3 id="high-div-title" class="text-lg font-bold tracking-tight text-ink hidden flex items-center gap-2">
+                        <h3 id="high-div-title" class="text-lg font-bold tracking-tight text-ink hidden items-center gap-2">
                             <span>💰 高股息 ETF 專區</span>
                         </h3>
                     </div>
@@ -217,7 +235,7 @@
                 <!-- 長期 ETF 表格 -->
                 <section>
                     <div class="flex items-center justify-between mb-3">
-                        <h3 id="long-etf-title" class="text-lg font-bold tracking-tight text-ink hidden flex items-center gap-2">
+                        <h3 id="long-etf-title" class="text-lg font-bold tracking-tight text-ink hidden items-center gap-2">
                             <span>📈 市值型 / 主動式 / 槓桿型 ETF</span>
                         </h3>
                     </div>
@@ -269,12 +287,14 @@
                 </div>
             </div>
 
-            <!-- ECharts 圖表容器 -->
-            <div class="chart-container w-full h-[450px] border-t border-card-border bg-[#181a20]"></div>
+            <!-- ECharts 圖表容器（捲動至可視區域才延遲渲染） -->
+            <div class="chart-container chart-box w-full h-[460px] border-t border-card-border bg-[#181a20] flex items-center justify-center text-xs font-mono text-ink-faint">
+                載入圖表中...
+            </div>
         </div>
     </template>
 
-    <script src="data.js?v=33"></script>
-    <script src="app.js?v=33"></script>
+    <!-- data.js 僅在本機 file:// 或備援時由 app.js 動態載入，避免 GitHub Pages 產生 404 阻塞 -->
+    <script src="app.js?v=40"></script>
 </body>
 </html>

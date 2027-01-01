@@ -1,10 +1,6 @@
 /* ==========================================================================
-   智慧選股站 - Windows 深色模式樣式表 (Windows 11 Fluent Dark)
+   智慧選股站 v4 - Windows 深色模式樣式表 (Windows 11 Fluent Dark)
    ========================================================================== */
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 
 :root {
     --win-bg: #202020;
@@ -23,26 +19,38 @@ body {
     background-color: #202020;
     color: #f3f3f3;
     font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+}
+
+/* 文字、表格與標題可正常框選複製，但不影響圖表區拖曳縮放 */
+table, thead, tbody, tr, th, td, span, p, h1, h2, h3, h4, li {
     -webkit-user-select: text;
     -moz-user-select: text;
     user-select: text;
 }
 
-/* 確保所有文字、表格與卡片內容皆可用滑鼠框選與複製 */
-main, section, div, table, thead, tbody, tr, th, td, span, p, h1, h2, h3, h4, li, a {
-    -webkit-user-select: text !important;
-    -moz-user-select: text !important;
-    user-select: text !important;
+.chart-box, .chart-box canvas {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
 }
 
 ::selection {
-    background-color: #0078d4 !important;
-    color: #ffffff !important;
+    background-color: #0078d4;
+    color: #ffffff;
 }
 
 ::-moz-selection {
-    background-color: #0078d4 !important;
-    color: #ffffff !important;
+    background-color: #0078d4;
+    color: #ffffff;
+}
+
+/* 隱藏導覽列橫向捲軸 */
+.scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
 }
 
 /* Windows 11 風格細緻捲軸 */
@@ -64,55 +72,6 @@ main, section, div, table, thead, tbody, tr, th, td, span, p, h1, h2, h3, h4, li
     background: #555555;
 }
 
-/* Fluent 磨砂玻璃卡片 */
-.fluent-card {
-    background: rgba(43, 45, 48, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-}
-
-.fluent-card:hover {
-    border-color: rgba(255, 255, 255, 0.16);
-}
-
-/* 股票漲跌色 - 台灣股市：紅漲、綠跌 */
-.text-tw-up {
-    color: #f87171 !important; /* red-400 */
-}
-
-.text-tw-down {
-    color: #34d399 !important; /* emerald-400 */
-}
-
-.bg-tw-up {
-    background-color: rgba(239, 68, 68, 0.15) !important;
-    color: #f87171 !important;
-}
-
-.bg-tw-down {
-    background-color: rgba(16, 185, 129, 0.15) !important;
-    color: #34d399 !important;
-}
-
-/* 動畫效果 */
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.animate-fade-in {
-    animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
 /* Fluent 藍色圓形載入動畫 */
 .loader {
     width: 44px;
@@ -129,16 +88,7 @@ main, section, div, table, thead, tbody, tr, th, td, span, p, h1, h2, h3, h4, li
     }
 }
 
-/* 表格專用樣式 */
-.table-container {
-    width: 100%;
-    overflow-x: auto;
-    border-radius: 12px;
-    background: #252830;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-
+/* ETF 表格專用樣式 */
 .etf-table-wrap {
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -157,7 +107,6 @@ main, section, div, table, thead, tbody, tr, th, td, span, p, h1, h2, h3, h4, li
 }
 
 .etf-table-wrap th {
-    padding: 12px 18px;
     font-size: 12px;
     font-weight: 600;
     color: #a0a0a0;
@@ -166,7 +115,6 @@ main, section, div, table, thead, tbody, tr, th, td, span, p, h1, h2, h3, h4, li
 }
 
 .etf-table-wrap td {
-    padding: 14px 18px;
     font-size: 14px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     white-space: nowrap;
