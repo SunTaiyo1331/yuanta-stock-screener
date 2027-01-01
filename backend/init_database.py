@@ -99,42 +99,49 @@ def clean_number(text):
         return None
 
 
-def fetch_twse(date_str):
+def fetch_twse(date_str, retries=2):
     url = f"https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date={date_str}&type=ALLBUT0999"
-    try:
-        res = _SESSION.get(url, timeout=15)
-        res.raise_for_status()
-        data = res.json()
-        if data.get('stat') != 'OK':
-            return []
+    for attempt in range(retries + 1):
+        try:
+            res = _SESSION.get(url, timeout=15)
+            if res.status_code in (404, 429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(3 * (attempt + 1))
+                continue
+            res.raise_for_status()
+            data = res.json()
+            if data.get('stat') != 'OK':
+                return []
 
-        records = []
-        for table in data.get('tables', []):
-            fields = table.get('fields', [])
-            if len(fields) > 8 and fields[0] == '證券代號':
-                for row in table.get('data', []):
-                    if len(row) < 9:
-                        continue
-                    symbol = row[0].strip()
-                    if not ORDINARY_STOCK_RE.match(symbol):
-                        continue
-                    name = row[1].strip()
-                    vol = clean_number(row[2])
-                    open_p = clean_number(row[5])
-                    high_p = clean_number(row[6])
-                    low_p = clean_number(row[7])
-                    close_p = clean_number(row[8])
+            records = []
+            for table in data.get('tables', []):
+                fields = table.get('fields', [])
+                if len(fields) > 8 and fields[0] == '證券代號':
+                    for row in table.get('data', []):
+                        if len(row) < 9:
+                            continue
+                        symbol = row[0].strip()
+                        if not ORDINARY_STOCK_RE.match(symbol):
+                            continue
+                        name = row[1].strip()
+                        vol = clean_number(row[2])
+                        open_p = clean_number(row[5])
+                        high_p = clean_number(row[6])
+                        low_p = clean_number(row[7])
+                        close_p = clean_number(row[8])
 
-                    if close_p is not None and close_p > 0:
-                        records.append((symbol, name, open_p, high_p, low_p, close_p, vol))
-                break
-        return records
-    except Exception as e:
-        print(f"TWSE error for {date_str}: {e}")
-        return []
+                        if close_p is not None and close_p > 0:
+                            records.append((symbol, name, open_p, high_p, low_p, close_p, vol))
+                    break
+            return records
+        except Exception as e:
+            if attempt < retries:
+                time.sleep(3 * (attempt + 1))
+            else:
+                print(f"TWSE error for {date_str}: {e}")
+    return []
 
 
-def fetch_tpex(date_str):
+def fetch_tpex(date_str, retries=2):
     # TPEx 使用民國年
     roc_year = int(date_str[:4]) - 1911
     tpex_date = f"{roc_year}/{date_str[4:6]}/{date_str[6:8]}"
@@ -142,41 +149,48 @@ def fetch_tpex(date_str):
         "https://www.tpex.org.tw/web/stock/aftertrading/otc_quotes_no1430/"
         f"stk_wn1430_result.php?l=zh-tw&o=json&d={tpex_date}&se=EW"
     )
-    try:
-        res = _SESSION.get(url, timeout=15)
-        res.raise_for_status()
-        data = res.json()
-
-        records = []
-        for table in data.get('tables', []):
-            rows = table.get('data', [])
-            fields = table.get('fields', [])
-            if not rows:
+    for attempt in range(retries + 1):
+        try:
+            res = _SESSION.get(url, timeout=15)
+            if res.status_code in (404, 429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(3 * (attempt + 1))
                 continue
-            # 確認是行情表（第一欄為代號），避免抓到統計表
-            if fields and '代號' not in str(fields[0]):
-                continue
-            for row in rows:
-                if len(row) < 8:
-                    continue
-                symbol = row[0].strip()
-                if not ORDINARY_STOCK_RE.match(symbol):
-                    continue
-                name = row[1].strip()
-                close_p = clean_number(row[2])
-                open_p = clean_number(row[4])
-                high_p = clean_number(row[5])
-                low_p = clean_number(row[6])
-                vol = clean_number(row[7])
+            res.raise_for_status()
+            data = res.json()
 
-                if close_p is not None and close_p > 0:
-                    records.append((symbol, name, open_p, high_p, low_p, close_p, vol))
-            if records:
-                break
-        return records
-    except Exception as e:
-        print(f"TPEx error for {date_str}: {e}")
-        return []
+            records = []
+            for table in data.get('tables', []):
+                rows = table.get('data', [])
+                fields = table.get('fields', [])
+                if not rows:
+                    continue
+                # 確認是行情表（第一欄為代號），避免抓到統計表
+                if fields and '代號' not in str(fields[0]):
+                    continue
+                for row in rows:
+                    if len(row) < 8:
+                        continue
+                    symbol = row[0].strip()
+                    if not ORDINARY_STOCK_RE.match(symbol):
+                        continue
+                    name = row[1].strip()
+                    close_p = clean_number(row[2])
+                    open_p = clean_number(row[4])
+                    high_p = clean_number(row[5])
+                    low_p = clean_number(row[6])
+                    vol = clean_number(row[7])
+
+                    if close_p is not None and close_p > 0:
+                        records.append((symbol, name, open_p, high_p, low_p, close_p, vol))
+                if records:
+                    break
+            return records
+        except Exception as e:
+            if attempt < retries:
+                time.sleep(3 * (attempt + 1))
+            else:
+                print(f"TPEx error for {date_str}: {e}")
+    return []
 
 
 def init_database(days_needed=60, max_lookback_days=None):

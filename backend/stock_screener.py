@@ -347,13 +347,30 @@ def run_screener():
 
     conn_check = sqlite3.connect(DB_PATH)
     cursor_check = conn_check.cursor()
-    cursor_check.execute('SELECT COUNT(DISTINCT date), MAX(date) FROM daily_quotes')
-    existing_days, max_date_str = cursor_check.fetchone()
+    # 統計「上市與上櫃皆齊全」的完整交易日數，以及近 150 個交易日內是否有單邊缺漏需要補齊
+    cursor_check.execute('''
+        SELECT
+            COUNT(*),
+            MAX(date),
+            SUM(CASE WHEN tw_cnt = 0 OR two_cnt = 0 THEN 1 ELSE 0 END)
+        FROM (
+            SELECT
+                date,
+                SUM(CASE WHEN symbol LIKE '%.TW' THEN 1 ELSE 0 END) AS tw_cnt,
+                SUM(CASE WHEN symbol LIKE '%.TWO' THEN 1 ELSE 0 END) AS two_cnt
+            FROM daily_quotes
+            GROUP BY date
+            ORDER BY date DESC
+            LIMIT 150
+        )
+    ''')
+    recent_days, max_date_str, incomplete_recent = cursor_check.fetchone()
+    recent_days = recent_days or 0
+    incomplete_recent = incomplete_recent or 0
     conn_check.close()
 
-    if existing_days < 150:
-        # 修正：init_database 的參數為「目標總交易日數」，而非差值
-        print(f"  資料庫目前有 {existing_days} 個交易日，自動補齊至 150 個交易日...")
+    if recent_days < 150 or incomplete_recent > 0:
+        print(f"  資料庫近 150 日完整度檢查 (已有 {recent_days} 日，單邊待補 {incomplete_recent} 日)，自動補齊至 150 個完整交易日...")
         init_database(150)
     else:
         if max_date_str:
@@ -621,7 +638,8 @@ def process_etfs():
 
     all_symbols = long_etf_symbols + high_div_etf_symbols
     today = now_tw()
-    start_date = f"{today.year - 2}-12-01"
+    # 往前多抓一年 (today.year - 3)，確保元旦跨年尚未開盤時 (curr_date 仍屬去年) 依然有前年底收盤價可算去年報酬
+    start_date = f"{today.year - 3}-12-01"
     realtime = _twse_realtime_quotes(all_symbols)
     is_intraday = today.weekday() < 5 and (9 <= today.hour < 13 or (today.hour == 13 and today.minute < 35))
 
@@ -987,7 +1005,8 @@ def fetch_indices():
                 if taiex_item:
                     return taiex_item
 
-            period = '6mo' if idx['symbol'] in chart_symbols else '5d'
+            # 非 K 線指數 (如日經 ^N225、恒生 ^HSI) 改抓 1mo，避免跨年或連假休市超過 5 天導致無資料
+            period = '6mo' if idx['symbol'] in chart_symbols else '1mo'
             df = _download_yf(idx['symbol'], period=period)
             if df.empty:
                 return None
